@@ -79,8 +79,40 @@ services:
   # ------------------------------------------------------------------
   # E2 : minio, minio-init
   # ------------------------------------------------------------------
+  # minio:
+  #   image: minio/minio:latest
+  #   command: server /data --console-address ":9001"
+  #   environment:
+  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  #   volumes:
+  #     - minio-data:/data
+  #   ports:
+  #     - "${MINIO_API_PORT:-9000}:9000"
+  #     - "${MINIO_CONSOLE_PORT:-9001}:9001"
+  #   healthcheck:
+  #     test: ["CMD", "mc", "ready", "local"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 10
+  #   restart: unless-stopped
+
+  # # Crée les buckets bronze, silver, gold, models, checkpoints (idempotent)
+  # minio-init:
+  #   image: minio/mc:latest
+  #   depends_on:
+  #     minio:
+  #       condition: service_healthy
+  #   environment:
+  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  #   volumes:
+  #     - ./lakehouse/init_minio.sh:/init_minio.sh:ro
+  #   entrypoint: ["/bin/sh", "/init_minio.sh"]
+  #   restart: "no"
+
   minio:
-    image: minio/minio:latest
+    image: scnd/minio-mirror:RELEASE.2025-09-07T16-13-09Z
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -97,18 +129,22 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Crée les buckets bronze, silver, gold, models, checkpoints (idempotent)
   minio-init:
-    image: minio/mc:latest
+    image: amazon/aws-cli:latest
     depends_on:
       minio:
         condition: service_healthy
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes:
-      - ./lakehouse/init_minio.sh:/init_minio.sh:ro
-    entrypoint: ["/bin/sh", "/init_minio.sh"]
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for b in bronze silver gold models checkpoints; do
+          aws --endpoint-url http://minio:9000 s3 mb s3://$$b || true
+        done
+        aws --endpoint-url http://minio:9000 s3 ls
     restart: "no"
 
   # ------------------------------------------------------------------
@@ -154,6 +190,9 @@ services:
     image: spam-filtering-spark:3.4.1
     container_name: spark-client
     command: ["sleep", "infinity"]
+    volumes:
+      - ./spark/jobs:/opt/app/jobs
+      - ./lakehouse:/opt/app/lakehouse
     depends_on:
       - spark-master
       - spark-worker
