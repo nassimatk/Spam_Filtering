@@ -18,7 +18,7 @@ ADD https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0
 ADD https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/3.3.2/kafka-clients-3.3.2.jar /opt/spark/jars/
 ADD https://repo1.maven.org/maven2/org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar /opt/spark/jars/
 ADD https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.3/postgresql-42.7.3.jar /opt/spark/jars/
-
+RUN chmod 644 /opt/spark/jars/*.jar
 COPY spark/requirements.txt /opt/app/requirements.txt
 
 RUN pip install --no-cache-dir -r /opt/app/requirements.txt
