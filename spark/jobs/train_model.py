@@ -1,4 +1,4 @@
-﻿"""
+"""
 Propriétaire : E3
 Entraînement et évaluation du modèle de détection Spam avec Spark MLlib.
 """
@@ -6,13 +6,13 @@ Entraînement et évaluation du modèle de détection Spam avec Spark MLlib.
 import argparse
 from datetime import datetime, timezone
 
-from pyspark.sql import functions as F
-from pyspark.ml import Pipeline, PipelineModel
+from pyspark.ml import Pipeline
 from pyspark.ml.classification import NaiveBayes
+from pyspark.sql import functions as F
 
-from lakehouse.spark_conf import get_spark
+from features import build_feature_pipeline, clean_text
 from lakehouse import config
-from features import clean_text, build_feature_pipeline
+from lakehouse.spark_conf import get_spark
 
 
 def parse_args():
@@ -66,28 +66,17 @@ def main():
         # Nettoyage du texte et normalisation des étiquettes
         df = clean_text(df)
 
-        df = df.withColumn(
-            "label_normalized",
-            F.lower(F.trim(F.col("label")))
-        )
+        df = df.withColumn("label_normalized", F.lower(F.trim(F.col("label"))))
 
         # Seules les classes ham et spam sont acceptées
-        df = df.filter(
-            F.col("label_normalized").isin("ham", "spam")
-        )
+        df = df.filter(F.col("label_normalized").isin("ham", "spam"))
 
-        df = df.withColumn(
-            "label_index",
-            F.when(F.col("label_normalized") == "spam", 1.0)
-             .otherwise(0.0)
-        )
+        df = df.withColumn("label_index", F.when(F.col("label_normalized") == "spam", 1.0).otherwise(0.0))
 
         total = df.count()
 
         if total < 10:
-            raise ValueError(
-                f"Données insuffisantes pour entraîner le modèle : {total}"
-            )
+            raise ValueError(f"Données insuffisantes pour entraîner le modèle : {total}")
 
         print(f"Nombre de messages valides : {total}")
         df.groupBy("label_normalized").count().show()
@@ -120,9 +109,7 @@ def main():
             modelType="multinomial",
         )
 
-        pipeline = Pipeline(
-            stages=feature_pipeline.getStages() + [classifier]
-        )
+        pipeline = Pipeline(stages=feature_pipeline.getStages() + [classifier])
 
         print("4. Entraînement du modèle...")
 
@@ -134,29 +121,10 @@ def main():
 
         # Calcul des vrais positifs, faux positifs et faux négatifs
         counts = predictions.agg(
-            F.sum(
-                F.when(
-                    (F.col("label_index") == 1.0)
-                    & (F.col("prediction") == 1.0), 1
-                ).otherwise(0)
-            ).alias("tp"),
-            F.sum(
-                F.when(
-                    (F.col("label_index") == 0.0)
-                    & (F.col("prediction") == 1.0), 1
-                ).otherwise(0)
-            ).alias("fp"),
-            F.sum(
-                F.when(
-                    (F.col("label_index") == 1.0)
-                    & (F.col("prediction") == 0.0), 1
-                ).otherwise(0)
-            ).alias("fn"),
-            F.sum(
-                F.when(
-                    F.col("label_index") == F.col("prediction"), 1
-                ).otherwise(0)
-            ).alias("correct"),
+            F.sum(F.when((F.col("label_index") == 1.0) & (F.col("prediction") == 1.0), 1).otherwise(0)).alias("tp"),
+            F.sum(F.when((F.col("label_index") == 0.0) & (F.col("prediction") == 1.0), 1).otherwise(0)).alias("fp"),
+            F.sum(F.when((F.col("label_index") == 1.0) & (F.col("prediction") == 0.0), 1).otherwise(0)).alias("fn"),
+            F.sum(F.when(F.col("label_index") == F.col("prediction"), 1).otherwise(0)).alias("correct"),
         ).first()
 
         tp = int(counts["tp"] or 0)
@@ -167,10 +135,7 @@ def main():
         accuracy = correct / test_count
         precision = tp / (tp + fp) if tp + fp else 0.0
         recall = tp / (tp + fn) if tp + fn else 0.0
-        f1 = (
-            2 * precision * recall / (precision + recall)
-            if precision + recall else 0.0
-        )
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
 
         print("\n========== RÉSULTATS DU MODÈLE ==========")
         print(f"Accuracy       : {accuracy:.4f}")
@@ -181,18 +146,12 @@ def main():
         print("=========================================\n")
 
         print("Matrice de confusion :")
-        predictions.groupBy(
-            "label_index", "prediction"
-        ).count().orderBy(
-            "label_index", "prediction"
-        ).show()
+        predictions.groupBy("label_index", "prediction").count().orderBy("label_index", "prediction").show()
 
         # Sauvegarde du modèle complet : TF-IDF + Naive Bayes
         version = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
-        output_path = args.model_output or config.s3a(
-            "models", "spam", f"{version}-naive-bayes"
-        )
+        output_path = args.model_output or config.s3a("models", "spam", f"{version}-naive-bayes")
 
         print(f"6. Sauvegarde du modèle : {output_path}")
 

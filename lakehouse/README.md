@@ -35,7 +35,7 @@ from lakehouse.spark_conf import get_spark
 from lakehouse.hudi_writer import upsert, read_snapshot
 
 spark = get_spark("mon_job")
-upsert(df, "messages_silver")                 # écriture sans doublon
+upsert(df, "messages_silver")  # écriture sans doublon
 silver = read_snapshot(spark, "messages_silver")
 ```
 

@@ -6,6 +6,7 @@
 Vérifie : (1) écriture / lecture Parquet sur MinIO ; (2) écriture Hudi ; (3) UPSERT : même message_id écrit
 deux fois => une seule ligne, avec la valeur la plus récente. Sortie en erreur (code 1) si un test échoue.
 """
+
 import sys
 import time
 
@@ -42,8 +43,7 @@ def main():
     upsert(spark.createDataFrame([(mid, "version B", "2026-11-20", "2026-11-20 10:05:00")], schema), TEST_TABLE)
     rows = read_snapshot(spark, TEST_TABLE).filter(f"message_id = '{mid}'").collect()
     results.append(check("Hudi : upsert => UNE seule ligne", len(rows) == 1, f"({len(rows)} ligne(s))"))
-    results.append(check("Hudi : upsert => valeur la plus récente",
-                         len(rows) == 1 and rows[0]["body"] == "version B"))
+    results.append(check("Hudi : upsert => valeur la plus récente", len(rows) == 1 and rows[0]["body"] == "version B"))
 
     spark.stop()
     print("TOUS LES TESTS OK" if all(results) else "ECHEC : voir les [KO] ci-dessus")

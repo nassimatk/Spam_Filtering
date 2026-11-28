@@ -3,6 +3,7 @@
 Le Gold de référence reste dans Hudi ; PostgreSQL (base « warehouse ») n'est qu'une vue de
 consommation pour le dashboard. Propriétaire : E2.
 """
+
 from lakehouse import config
 
 

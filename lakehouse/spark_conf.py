@@ -3,6 +3,7 @@
 Le master n'est PAS fixé ici : il est donné par `spark-submit --master spark://spark-master:7077`.
 Les JAR (Hudi, hadoop-aws, Kafka, PostgreSQL) sont inclus dans l'image spark/Dockerfile.
 """
+
 from pyspark.sql import SparkSession
 
 from lakehouse import config

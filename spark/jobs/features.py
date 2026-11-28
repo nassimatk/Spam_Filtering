@@ -1,18 +1,18 @@
-﻿"""
+"""
 Propriétaire : E3
 Prétraitement du texte et extraction des caractéristiques pour le modèle Spam.
 Utilisé par train_model.py et stream_classify.py.
 """
 
-from pyspark.sql import DataFrame
-from pyspark.sql import functions as F
 from pyspark.ml import Pipeline
 from pyspark.ml.feature import (
+    IDF,
+    HashingTF,
     RegexTokenizer,
     StopWordsRemover,
-    HashingTF,
-    IDF,
 )
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 
 
 def clean_text(df: DataFrame) -> DataFrame:
@@ -22,10 +22,7 @@ def clean_text(df: DataFrame) -> DataFrame:
     if "body" not in df.columns:
         raise ValueError("La colonne obligatoire 'body' est absente.")
 
-    return df.withColumn(
-        "body",
-        F.trim(F.coalesce(F.col("body"), F.lit("")))
-    )
+    return df.withColumn("body", F.trim(F.coalesce(F.col("body"), F.lit(""))))
 
 
 def build_feature_pipeline(num_features: int = 262144) -> Pipeline:
@@ -62,9 +59,11 @@ def build_feature_pipeline(num_features: int = 262144) -> Pipeline:
         outputCol="features",
     )
 
-    return Pipeline(stages=[
-        tokenizer,
-        stop_words,
-        hashing_tf,
-        idf,
-    ])
+    return Pipeline(
+        stages=[
+            tokenizer,
+            stop_words,
+            hashing_tf,
+            idf,
+        ]
+    )

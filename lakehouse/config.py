@@ -1,4 +1,5 @@
 """Configuration commune (lue dans les variables d'environnement définies par docker-compose)."""
+
 import os
 
 S3_ENDPOINT = os.getenv("S3_ENDPOINT", "http://minio:9000")

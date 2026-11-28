@@ -10,6 +10,7 @@ Lancement (depuis le conteneur Spark d'E3) :
   docker compose exec spark-client /opt/spark/bin/spark-submit --master spark://spark-master:7077 \
       /opt/app/lakehouse/demo_hudi.py
 """
+
 import time
 
 from lakehouse.hudi_writer import read_as_of, read_incremental, read_snapshot, upsert
@@ -27,7 +28,7 @@ def show(title, df):
 
 def main():
     spark = get_spark("demo_hudi")
-    mid = f"demo-{int(time.time())}"   # identifiant unique : la démo peut être relancée
+    mid = f"demo-{int(time.time())}"  # identifiant unique : la démo peut être relancée
 
     def make(body, label, ts):
         return spark.createDataFrame(
