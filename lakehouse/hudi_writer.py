@@ -1,4 +1,5 @@
 """Lecture / écriture Hudi réutilisables par tous les jobs Spark (propriétaire : E2)."""
+
 from lakehouse.tables import TABLES, HudiTable
 
 COMPLEX_KEYGEN = "org.apache.hudi.keygen.ComplexKeyGenerator"
@@ -53,7 +54,9 @@ def read_as_of(spark, table, instant):
 
 def read_incremental(spark, table, begin_instant):
     """Requête incrémentale : seulement les changements après `begin_instant`."""
-    return (spark.read.format("hudi")
-            .option("hoodie.datasource.query.type", "incremental")
-            .option("hoodie.datasource.read.begin.instanttime", begin_instant)
-            .load(_table(table).path))
+    return (
+        spark.read.format("hudi")
+        .option("hoodie.datasource.query.type", "incremental")
+        .option("hoodie.datasource.read.begin.instanttime", begin_instant)
+        .load(_table(table).path)
+    )

@@ -4,6 +4,7 @@ Lancement (dans le conteneur Spark, une fois l'image d'E3 disponible) :
     spark-submit /opt/lakehouse/smoke_test_s3a.py
 Résultat attendu : « TEST OK » et code de sortie 0.
 """
+
 import sys
 
 from lakehouse.config import s3a_path
