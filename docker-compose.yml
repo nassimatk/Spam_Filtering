@@ -177,7 +177,7 @@ services:
     hostname: spark-worker
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
     environment:
-      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_CORES: 3
       SPARK_WORKER_MEMORY: 2G
       SPARK_WORKER_WEBUI_PORT: 8081
     ports:
@@ -198,6 +198,62 @@ services:
       - spark-worker
     restart: unless-stopped
 
+
+  spark-stream-bronze:
+    image: spam-filtering-spark:3.4.1
+    container_name: spark-stream-bronze
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=spark-stream-bronze
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=512m
+      - --conf
+      - spark.driver.memory=512m
+      - /opt/app/jobs/stream_bronze.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      spark-worker:
+        condition: service_started
+    profiles: ["streaming"]
+    restart: unless-stopped
+
+  spark-stream-classify:
+    image: spam-filtering-spark:3.4.1
+    container_name: spark-stream-classify
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=spark-stream-classify
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=512m
+      - --conf
+      - spark.driver.memory=512m
+      - /opt/app/jobs/stream_classify.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      spark-worker:
+        condition: service_started
+    profiles: ["streaming"]
+    restart: unless-stopped
   # ------------------------------------------------------------------
   # E4 : airflow-init, airflow-webserver, airflow-scheduler, superset
   # ------------------------------------------------------------------
