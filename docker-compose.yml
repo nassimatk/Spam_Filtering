@@ -105,8 +105,40 @@ services:
   # ------------------------------------------------------------------
   # E2 : minio, minio-init
   # ------------------------------------------------------------------
+  # minio:
+  #   image: minio/minio:latest
+  #   command: server /data --console-address ":9001"
+  #   environment:
+  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  #   volumes:
+  #     - minio-data:/data
+  #   ports:
+  #     - "${MINIO_API_PORT:-9000}:9000"
+  #     - "${MINIO_CONSOLE_PORT:-9001}:9001"
+  #   healthcheck:
+  #     test: ["CMD", "mc", "ready", "local"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 10
+  #   restart: unless-stopped
+
+  # # Crée les buckets bronze, silver, gold, models, checkpoints (idempotent)
+  # minio-init:
+  #   image: minio/mc:latest
+  #   depends_on:
+  #     minio:
+  #       condition: service_healthy
+  #   environment:
+  #     MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+  #     MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  #   volumes:
+  #     - ./lakehouse/init_minio.sh:/init_minio.sh:ro
+  #   entrypoint: ["/bin/sh", "/init_minio.sh"]
+  #   restart: "no"
+
   minio:
-    image: minio/minio:latest
+    image: scnd/minio-mirror:RELEASE.2025-09-07T16-13-09Z
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
@@ -123,18 +155,22 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # Crée les buckets bronze, silver, gold, models, checkpoints (idempotent)
   minio-init:
-    image: minio/mc:latest
+    image: amazon/aws-cli:latest
     depends_on:
       minio:
         condition: service_healthy
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes:
-      - ./lakehouse/init_minio.sh:/init_minio.sh:ro
-    entrypoint: ["/bin/sh", "/init_minio.sh"]
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for b in bronze silver gold models checkpoints; do
+          aws --endpoint-url http://minio:9000 s3 mb s3://$$b || true
+        done
+        aws --endpoint-url http://minio:9000 s3 ls
     restart: "no"
 
   # ------------------------------------------------------------------
@@ -167,7 +203,7 @@ services:
     hostname: spark-worker
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
     environment:
-      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_CORES: 3
       SPARK_WORKER_MEMORY: 2G
       SPARK_WORKER_WEBUI_PORT: 8081
     ports:
@@ -180,11 +216,70 @@ services:
     image: spam-filtering-spark:3.4.1
     container_name: spark-client
     command: ["sleep", "infinity"]
+    volumes:
+      - ./spark/jobs:/opt/app/jobs
+      - ./lakehouse:/opt/app/lakehouse
     depends_on:
       - spark-master
       - spark-worker
     restart: unless-stopped
 
+
+  spark-stream-bronze:
+    image: spam-filtering-spark:3.4.1
+    container_name: spark-stream-bronze
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=spark-stream-bronze
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=512m
+      - --conf
+      - spark.driver.memory=512m
+      - /opt/app/jobs/stream_bronze.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      spark-worker:
+        condition: service_started
+    profiles: ["streaming"]
+    restart: unless-stopped
+
+  spark-stream-classify:
+    image: spam-filtering-spark:3.4.1
+    container_name: spark-stream-classify
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=spark-stream-classify
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=512m
+      - --conf
+      - spark.driver.memory=512m
+      - /opt/app/jobs/stream_classify.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      spark-worker:
+        condition: service_started
+    profiles: ["streaming"]
+    restart: unless-stopped
   # ------------------------------------------------------------------
   # E4 : airflow-init, airflow-webserver, airflow-scheduler, superset
   # ------------------------------------------------------------------

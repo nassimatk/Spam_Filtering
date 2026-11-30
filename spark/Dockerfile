@@ -28,9 +28,9 @@ COPY spark/jobs /opt/app/jobs
 
 ENV PYTHONPATH=/opt/app
 ENV PYSPARK_PYTHON=python3
-
+RUN chmod 644 /opt/spark/jars/*.jar
 USER spark
 
-
+#ddddd
 # Données d'entraînement et de test
 COPY data /opt/app/data
