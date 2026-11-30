@@ -6,7 +6,6 @@ Le modèle ne reçoit que body. label n'est conservé que comme vérité terrain
 (true_label) pour mesurer la qualité, jamais comme entrée du modèle.
 """
 
-
 import argparse
 
 from bronze_to_silver import unescape_html
@@ -19,6 +18,7 @@ from lakehouse import config
 from lakehouse.hudi_writer import upsert
 from lakehouse.schemas import MESSAGE_SCHEMA
 from lakehouse.spark_conf import get_spark
+
 # Extrait P(spam) du vecteur de probabilités [P(ham), P(spam)]
 # (UDF simple : pyspark.ml.functions.vector_to_array exige pandas, absent de l'image)
 spam_probability = F.udf(lambda v: float(v[1]) if v is not None else None, DoubleType())

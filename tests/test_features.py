@@ -9,22 +9,30 @@ Lancement (depuis la racine du projet, PowerShell) :
 """
 
 
-
 import sys
 import unittest
 from pathlib import Path
 
 # Racine du dépôt, ou /opt/app dans le conteneur spark-client
 ROOT = Path(__file__).resolve().parents[1]
-for candidate in (ROOT, ROOT / "spark" / "jobs", Path("/opt/app"), Path("/opt/app/jobs")):
+
+for candidate in (
+    ROOT,
+    ROOT / "spark" / "jobs",
+    Path("/opt/app"),
+    Path("/opt/app/jobs"),
+):
     if candidate.exists() and str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
+
 
 from bronze_to_silver import unescape_html  # noqa: E402
 from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 
 from features import build_feature_pipeline, clean_text  # noqa: E402
+
+NUM_FEATURES = 64
 
 NUM_FEATURES = 64
 
