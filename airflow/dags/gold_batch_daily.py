@@ -1,4 +1,4 @@
-"""Pipeline quotidien Bronze -> Silver -> Gold -> PostgreSQL."""
+"""DAG quotidien : Bronze -> Silver -> Gold -> PostgreSQL."""
 
 from datetime import datetime
 
@@ -9,7 +9,7 @@ from common import DEFAULT_ARGS, spark_task
 
 with DAG(
     dag_id="gold_batch_daily",
-    description="Traitement quotidien des donnees Spam Filtering",
+    description="Pipeline quotidien du projet Spam Filtering",
     start_date=datetime(2026, 12, 1),
     schedule="0 2 * * *",
     catchup=False,
@@ -27,7 +27,10 @@ with DAG(
     build_gold = spark_task(
         task_id="build_gold",
         job="build_gold",
-        arguments=["--date", "{{ ds }}", "--export"],
+        arguments=[
+            "--date", "{{ ds }}",
+            "--export",
+        ],
     )
 
     bronze_to_silver >> build_gold
