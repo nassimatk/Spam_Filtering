@@ -1,7 +1,8 @@
 from datetime import datetime
 
-from airflow import DAG
 from airflow.providers.docker.operators.docker import DockerOperator
+
+from airflow import DAG
 
 with DAG(
     dag_id="test_docker_e4",

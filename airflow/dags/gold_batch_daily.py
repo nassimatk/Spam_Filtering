@@ -3,9 +3,7 @@
 from datetime import datetime
 
 from airflow import DAG
-
 from common import DEFAULT_ARGS, spark_task
-
 
 # Deux dates independantes :
 # - date d'ingestion dans Bronze

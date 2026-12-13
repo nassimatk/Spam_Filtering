@@ -3,9 +3,7 @@
 from datetime import datetime
 
 from airflow import DAG
-
 from common import DEFAULT_ARGS, spark_task
-
 
 with DAG(
     dag_id="data_quality_daily",

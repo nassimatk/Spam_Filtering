@@ -1,5 +1,6 @@
-﻿from lakehouse.spark_conf import get_spark
-from build_gold import hudi_table_exists, export_gold
+﻿from build_gold import export_gold, hudi_table_exists
+
+from lakehouse.spark_conf import get_spark
 
 spark = get_spark("e4_diagnostic_export")
 
