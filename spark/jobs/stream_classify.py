@@ -83,6 +83,7 @@ def main():
         .load()
     )
 
+    
     # 3. JSON -> colonnes, nettoyage identique à Silver
     messages = (
         raw.select(F.col("value").cast("string").alias("raw_value"))
@@ -90,7 +91,10 @@ def main():
         .select("m.*")
         .withColumn("body", F.trim(unescape_html(F.col("body"))))
         .withColumn("label", F.lower(F.trim(F.col("label"))))
-        .withColumn("label", F.when(F.col("label").isin("spam", "ham"), F.col("label")))
+        .withColumn(
+            "label",
+            F.when(F.col("label").isin("spam", "ham"), F.col("label"))
+        )
         .withColumn("event_ts", F.to_timestamp("event_ts"))
         .filter(F.col("message_id").isNotNull())
         .filter(F.col("body").isNotNull() & (F.length("body") > 0))
