@@ -358,8 +358,44 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # ------------------------------------------------------------------
+  # E4 : Apache Superset - Dashboard Spam Filtering
+  # ------------------------------------------------------------------
+
+  superset:
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    image: il15-spam-superset:6.0.0
+    env_file:
+      - .env.superset
+    environment:
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+    ports:
+      - "8088:8088"
+    volumes:
+      - superset-home:/app/superset_home
+      - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    command:
+      - gunicorn
+      - -w
+      - "1"
+      - -k
+      - sync
+      - --timeout
+      - "120"
+      - -b
+      - "0.0.0.0:8088"
+      - "superset.app:create_app()"
+    restart: unless-stopped
+
 
 volumes:
-  pg-data:        
+  pg-data:
   minio-data:
   airflow-logs:
+  superset-home:
