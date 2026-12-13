@@ -27,3 +27,5 @@ derby.log
 .vscode/
 .DS_Store
 Thumbs.db
+
+.env.superset

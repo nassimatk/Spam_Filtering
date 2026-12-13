@@ -1,2 +1,3 @@
-# Propriétaire : E4 — Dépendances Python des DAG
-# TODO : à écrire par E4.
+# Spam Filtering — E4
+
+apache-airflow-providers-docker==3.11.0
