@@ -15,5 +15,5 @@ Les noms de tables et leurs colonnes sont dans [../contrat_interface.md](../cont
 
 - [x] E2-01 Notions comprises et documentées
 - [x] E2-01 Arborescence du lake conçue
-- [ ] E2-01 Validée par E3 et E4 (relecture de la pull request finale ou message dans le groupe)
-- [ ] E2-02 MinIO dans Compose (phase P1)
+- [x] E2-01 Validée par E3 et E4 (relecture de la pull request finale ou message dans le groupe)
+- [x] E2-02 MinIO dans Compose (phase P1)
